@@ -1,7 +1,7 @@
 # Proiect Tehnologii Big Data – P1: MovieLens
  
 **Echipă:** Echipa_C  
-**Autori:** [Nume Membru 1], [Nume Membru 2], [Nume Membru 3]  
+**Autori:** Pirvu Andrei-Catalin, Cercelaru Constantin-Catalin
 **Set de date:** [MovieLens 25M (GroupLens)](https://grouplens.org/datasets/movielens/)
  
 ---
