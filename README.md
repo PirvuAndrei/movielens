@@ -1,4 +1,3 @@
-# movielens
 # Proiect Tehnologii Big Data – P1: MovieLens
  
 **Echipă:** Echipa_C  
