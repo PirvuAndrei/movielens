@@ -1,7 +1,7 @@
 # Proiect Tehnologii Big Data – P1: MovieLens
  
 **Echipă:** Echipa_C  
-**Autori:** Pirvu Andre-Catalin, Cercelaru Constantin-Catalin  
+**Autori:** Pirvu Andrei-Catalin, Cercelaru Constantin-Catalin  
 **Set de date:** [MovieLens 25M (GroupLens)](https://grouplens.org/datasets/movielens/)
  
 ---
@@ -14,12 +14,15 @@ flowchart LR
   B --> C[Parquet]
   C --> D[GCS]
   D --> E[BigQuery]
-  E --> F[O3 - Analiză și Vizualizare]
+  E --> F[O3.1 - Power BI]
+  C --> G[O3.2 - Spark MLlib ALS]
 ```
  
 - **O1 – Colectare și pregătire (ETL):** Apache Spark (`PySpark`) în Google Colab → curățare și export în format columnar **Parquet**.
 - **O2 – Stocare:** Google Cloud Storage (GCS) + **Google BigQuery** (`tbd-personal.movielens_db`), cu partiționare și clusterizare.
-- **O3 – Scenarii de analiză (în lucru):** Analiză exploratorie (BigQuery SQL) + vizualizare interactivă (**Looker Studio**) și sistem de recomandare (**Spark MLlib – ALS**).
+- **O3 – Scenarii de analiză:**
+  - **Scenariul 1 (Finalizat):** Agregări în **BigQuery SQL** + dashboard interactiv în **Power BI** (`03_analiza.pbix`).
+  - **Scenariul 2 (În lucru):** Sistem de recomandare folosind **Spark MLlib (ALS)**.
  
 ---
  
@@ -28,6 +31,7 @@ flowchart LR
 - **PySpark și formatul Parquet (O1):** Procesarea celor 25 de milioane de ratinguri în PySpark permite curățarea distribuită a datelor. Salvarea în format columnar **Parquet** oferă o reducere de **61,8%** a spațiului pe disc față de CSV și păstrează tipurile de date (inclusiv structuri `ARRAY`), evitând re-parsarea la încărcare.
 - **Google BigQuery (O2):** Fiind o soluție *Big Data as a Service* serverless orientată pe coloane, BigQuery elimină necesitatea administrării unui cluster Hadoop și permite interogări analitice rapide direct pe volume mari de date.
 - **Partiționare pe an și clusterizare după `movieId`:** Partiționarea după `DATE_TRUNC(rating_date, YEAR)` limitează scanarea la anii relevanți fără a depăși limita de 4.000 de partiții per tabel în BigQuery. Clusterizarea după `movieId` sortează blocurile din fiecare partiție, reducând drastic volumul de date citit la filtrările pe film.
+- **Tabele agregate + Power BI (O3 – Scenariul 1):** Pre-agregarea în BigQuery într-un model **Star Schema** cu tabela de dimensiune `dim_genre` permite conectarea rapidă în Power BI și calculul corect al mediilor ponderate prin măsuri DAX, fără a importa 25 de milioane de rânduri brute.
  
 ---
  
@@ -64,21 +68,26 @@ Pentru optimizarea interogărilor pe cele 25 de milioane de ratinguri, am creat 
 Optimizarea reduce volumul de date procesate cu **99,94%** (de la 572,21 MB la 334,01 KB). Ca observație secundară, durata a scăzut de ~3,3 ori în rularea testată *(timpul de execuție variază însă între rulări)*. Interogarea returnează **1.844 voturi** și media **3,91**.
  
 ### Capturi de ecran (O2)
- 
-1. **Tabel nepartiționat (`ratings`) – 572,21 MB procesați (709 ms):**
+1. **Tabel nepartiționat (`ratings`) – 572,21 MB procesați (709 ms):**  
    ![Query nepartiționat](02_storage/screenshots/01_query_nepartitionat.png)
- 
-2. **Tabel optimizat (`ratings_partitioned`) – 334,01 KB procesați (213 ms):**
+2. **Tabel optimizat (`ratings_partitioned`) – 334,01 KB procesați (213 ms):**  
    ![Query partiționat](02_storage/screenshots/02_query_partitionat.png)
- 
-3. **Rezultatul interogării (1.844 voturi, media 3,91) și structura `movielens_db`:**
+3. **Rezultatul interogării (1.844 voturi, media 3,91) și structura `movielens_db`:**  
    ![Rezultat query](02_storage/screenshots/03_rezultat_query.png)
  
 ---
  
-## Obiectivul 3 – Scenarii de analiză (În lucru)
+## Obiectivul 3 – Scenarii de analiză
  
-Urmează implementarea a două scenarii distincte (câte unul per membru): analiză exploratorie în **BigQuery SQL** cu dashboard **Looker Studio** și un sistem de recomandare folosind **Spark MLlib (ALS)**.
+### Scenariul 1 – Analiză exploratorie și dashboard interactiv în Power BI (Finalizat)
+- **Livrabile:** `03_analiza.pbix` și capturile de ecran aferente.
+- **Implementare:** Model **Star Schema** cu tabela de dimensiune `dim_genre` legată 1-to-many la tabelele agregate din BigQuery (`agg_kpi_global`, `agg_year_genre`, `agg_release_decade`, `agg_top_movies`, `agg_polarizing_movies`) și 7 măsuri DAX.
+- **Raport Power BI (2 pagini):**
+  - *Privire Generală:* card KPI global (`62.423` filme, `25.000.095` ratinguri, media globală `3,53`), slicer pe gen, evoluția ratingurilor și mediei pe ani, media notelor pe deceniul lansării (axă trunchiată `2,5–4,5`) și distribuția pe genuri.
+  - *Filme:* tabelele **Top 20 Filme** după media ratingurilor (prag minim 5.000 voturi) și **Top 20 Filme Polarizante** după deviația standard (prag minim 1.000 voturi).
+ 
+### Scenariul 2 – Sistem de recomandare cu Spark MLlib – ALS (În lucru)
+- Urmează antrenarea unui model de filtrare colaborativă (**ALS**) în PySpark pe ratingurile din O1, evaluarea prin **RMSE** (comparativ cu un baseline) și generarea de recomandări Top 10 pentru utilizatori.
  
 ---
  
@@ -86,8 +95,10 @@ Urmează implementarea a două scenarii distincte (câte unul per membru): anali
  
 1. **O1 (ETL):** Deschide `O1_MovieLens_ETL.ipynb` în Google Colab și rulează toate celulele (**Runtime → Run all**) pentru a descărca setul de date și a genera fișierele `.parquet` în folderul `processed/`.
 2. **O2 (Stocare):** Autentifică sesiunea în Google Cloud, setează variabila `PROJECT_ID` în `02_storage/load_bigquery.sh` și rulează scriptul **din directorul care conține folderul `processed/`**. Apoi execută `02_storage/optimize.sql` în BigQuery SQL Editor.
+3. **O3 – Scenariul 1 (Power BI):** Deschide fișierul `03_analiza.pbix` în **Power BI Desktop**.
  
 ---
  
 ## Referințe
+ 
 - F. Maxwell Harper and Joseph A. Konstan. 2015. *The MovieLens Datasets: History and Context.* ACM Transactions on Interactive Intelligent Systems (TiiS) 5, 4: 19:1–19:19. https://doi.org/10.1145/2827872
