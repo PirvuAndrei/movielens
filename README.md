@@ -21,7 +21,7 @@ flowchart LR
 - **O1 – Colectare și pregătire (ETL):** Apache Spark (`PySpark`) în Google Colab → curățare și export în format columnar **Parquet**.
 - **O2 – Stocare:** Google Cloud Storage (GCS) + **Google BigQuery** (`tbd-personal.movielens_db`), cu partiționare și clusterizare.
 - **O3 – Scenarii de analiză:**
-  - **Scenariul 1 (Finalizat):** Agregări în **BigQuery SQL** + dashboard interactiv în **Power BI** (`03_analiza.pbix`).
+  - **Scenariul 1 (Finalizat):** Agregări în **BigQuery SQL** + dashboard interactiv în **Power BI** (`O3_analiza.pbix`).
   - **Scenariul 2 (În lucru):** Sistem de recomandare folosind **Spark MLlib (ALS)**.
  
 ---
@@ -80,7 +80,7 @@ Optimizarea reduce volumul de date procesate cu **99,94%** (de la 572,21 MB la 3
 ## Obiectivul 3 – Scenarii de analiză
  
 ### Scenariul 1 – Analiză exploratorie și dashboard interactiv în Power BI (Finalizat)
-- **Livrabile:** `03_analiza.pbix` și capturile de ecran aferente.
+- **Livrabile:** `O3_analiza.pbix` și capturile de ecran aferente.
 - **Implementare:** Model **Star Schema** cu tabela de dimensiune `dim_genre` legată 1-to-many la tabelele agregate din BigQuery (`agg_kpi_global`, `agg_year_genre`, `agg_release_decade`, `agg_top_movies`, `agg_polarizing_movies`) și 7 măsuri DAX.
 - **Raport Power BI (2 pagini):**
   - *Privire Generală:* card KPI global (`62.423` filme, `25.000.095` ratinguri, media globală `3,53`), slicer pe gen, evoluția ratingurilor și mediei pe ani, media notelor pe deceniul lansării (axă trunchiată `2,5–4,5`) și distribuția pe genuri.
@@ -95,7 +95,7 @@ Optimizarea reduce volumul de date procesate cu **99,94%** (de la 572,21 MB la 3
  
 1. **O1 (ETL):** Deschide `O1_MovieLens_ETL.ipynb` în Google Colab și rulează toate celulele (**Runtime → Run all**) pentru a descărca setul de date și a genera fișierele `.parquet` în folderul `processed/`.
 2. **O2 (Stocare):** Autentifică sesiunea în Google Cloud, setează variabila `PROJECT_ID` în `02_storage/load_bigquery.sh` și rulează scriptul **din directorul care conține folderul `processed/`**. Apoi execută `02_storage/optimize.sql` în BigQuery SQL Editor.
-3. **O3 – Scenariul 1 (Power BI):** Deschide fișierul `03_analiza.pbix` în **Power BI Desktop**.
+3. **O3 – Scenariul 1 (Power BI):** Deschide fișierul `O3_analiza.pbix` în **Power BI Desktop**.
  
 ---
  
