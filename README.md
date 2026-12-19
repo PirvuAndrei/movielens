@@ -77,4 +77,43 @@ Pentru optimizarea interogărilor pe cele 25 de milioane de ratinguri, am creat 
 | `movielens_db.ratings` (nepartiționat) | **572,21 MB** | 573 MB | 709 ms |
 | `movielens_db.ratings_partitioned` (partiționat + clusterizat) | **334,01 KB** | 10 MB | 213 ms |
 
-Optimizarea reduce volumul de date procesate cu **99,94%** (de la 572,21 MB la 334,01 KB). Ca observație secundară, durata a scăzut de ~3,3 ori în rularea testată *(timpul de execuție variază însă între rulări)*. Interogarea returnează **1.844 voturi** și media
+Optimizarea reduce volumul de date procesate cu **99,94%** (de la 572,21 MB la 334,01 KB). Ca observație secundară, durata a scăzut de ~3,3 ori în rularea testată *(timpul de execuție variază însă între rulări)*. Interogarea returnează **1.844 voturi** și media **3,91**.
+
+### Capturi de ecran (O2)
+1. **Tabel nepartiționat (`ratings`) – 572,21 MB procesați (709 ms):**  
+   ![Query nepartiționat](02_storage/screenshots/01_query_nepartitionat.png)
+2. **Tabel optimizat (`ratings_partitioned`) – 334,01 KB procesați (213 ms):**  
+   ![Query partiționat](02_storage/screenshots/02_query_partitionat.png)
+3. **Rezultatul interogării (1.844 voturi, media 3,91) și structura `movielens_db`:**  
+   ![Rezultat query](02_storage/screenshots/03_rezultat_query.png)
+
+---
+
+## Obiectivul 3 – Scenarii de analiză
+
+### Scenariul 1 – Analiză exploratorie și dashboard interactiv în Power BI (Finalizat)
+- **Livrabile:** `O3_analiza.pbix` și capturile de ecran aferente.
+- **Script SQL (tabele agregate):** `O3_aggregate_tables.sql`
+- **Implementare:** Model **Star Schema** cu tabela de dimensiune `dim_genre` legată 1-to-many la tabelele agregate din BigQuery (`agg_kpi_global`, `agg_year_genre`, `agg_release_decade`, `agg_top_movies`, `agg_polarizing_movies`) și măsuri DAX. În tabelele agregate se stochează sume și numărări, iar mediile se calculează în DAX (`DIVIDE(SUM(sum_rating), SUM(n_ratings))`), pentru a fi corecte la orice filtrare.
+- **Raport Power BI (2 pagini):**
+  - *Privire Generală:* card KPI global (`62.423` filme, `25.000.095` ratinguri, media globală `3,53`), slicer pe gen, evoluția ratingurilor și mediei pe ani, media notelor pe deceniul lansării (axă trunchiată `2,5–4,5`) și distribuția pe genuri.
+  - *Filme:* tabelele **Top 20 Filme** după media ratingurilor (prag minim 5.000 voturi) și **Top 20 Filme Polarizante** după deviația standard (prag minim 1.000 voturi).
+- **Note de interpretare:** un film cu mai multe genuri este numărat în fiecare dintre genurile lui, deci suma pe genuri depășește 25 de milioane când nu este selectat niciun gen; cardurile KPI nu depind de filtrul pe gen. Graficul pe decenii exclude filmele fără an de lansare, iar deceniile vechi au foarte puține ratinguri.
+
+![Dashboard](screenshot%20diagrame.png)
+
+![Tabele](screenshot%20tabele.png)
+
+### Scenariul 2 – Sistem de recomandare cu Spark MLlib – ALS (În lucru)
+- Urmează antrenarea unui model de filtrare colaborativă (**ALS**) în PySpark pe ratingurile din O1, evaluarea prin **RMSE** (comparativ cu un baseline) și generarea de recomandări Top 10 pentru utilizatori.
+
+---
+
+## Instrucțiuni de rulare
+
+1. **O1 (ETL):** Deschide `O1_MovieLens_ETL.ipynb` în Google Colab și rulează toate celulele (**Runtime → Run all**) pentru a descărca setul de date și a genera fișierele `.parquet` în folderul `processed/`.
+2. **O2 (Stocare):** Autentifică sesiunea în Google Cloud, setează variabila `PROJECT_ID` în `02_storage/load_bigquery.sh` și rulează scriptul **din directorul care conține folderul `processed/`**. Apoi execută `02_storage/optimize.sql` în BigQuery SQL Editor.
+3. **O3 – Scenariul 1 (Power BI):** Execută `O3_aggregate_tables.sql` în BigQuery SQL Editor pentru a crea tabelele agregate, apoi deschide fișierul `O3_analiza.pbix` în **Power BI Desktop**.
+
+---
+
